@@ -327,6 +327,20 @@
   .courier-card p{ font-size:.85rem; margin-bottom:10px; }
   .courier-meta{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 
+  /* ---------- courier charges by country ---------- */
+  .zone-strip{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px; }
+  .zone-tile{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; }
+  .zone-tile .z-name{ font-size:.76rem; color:var(--ink-faint); display:block; line-height:1.35; }
+  .zone-tile .z-price{ font-family:var(--font-mono); font-size:1.15rem; font-weight:600; color:var(--ink); }
+  .rate-search{ width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); color:var(--ink); font-size:.9rem; margin-bottom:14px; }
+  table.country-table td.num{ font-family:var(--font-mono); white-space:nowrap; }
+  .use-zone{ border:1px solid var(--line); background:var(--surface); color:var(--ink-soft); padding:5px 10px; border-radius:100px; font-size:.75rem; font-weight:600; cursor:pointer; white-space:nowrap; }
+  .use-zone:hover{ border-color:var(--gold); color:var(--ink); }
+  @media (max-width:760px){ .zone-strip{ grid-template-columns:repeat(2,1fr); } }
+
+  .fuel-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; font-size:.85rem; color:var(--ink-soft); }
+  .fuel-row input{ width:90px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); color:var(--ink); font-family:var(--font-mono); }
+
   /* ---------- resources ---------- */
   .resource-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
   .resource-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
@@ -679,6 +693,41 @@
       <p>A growing network of couriers who handle DIA drop-off, embassy legalisation runs, and client document pickup across New Zealand.</p>
     </div>
 
+    <div class="section-head" style="margin-bottom:16px;">
+      <h2 style="font-size:1.4rem;">Courier charges by country</h2>
+      <p>DIA returns finished documents by tracked courier at a flat fee per delivery zone. The client price adds our courier &amp; document return coordination fee. Both follow the figures in the Estimate Builder's rate card, so edit them there.</p>
+    </div>
+    <div class="zone-strip" id="zoneStrip"></div>
+    <input type="search" class="rate-search" id="courierRateSearch" placeholder="Search a country, e.g. Croatia" aria-label="Search courier charges by country">
+    <div class="country-table-wrap" style="margin-bottom:10px;">
+      <table class="country-table">
+        <thead><tr><th>Delivery country</th><th>DIA zone</th><th>DIA courier</th><th>Client price</th><th>Zone basis</th><th></th></tr></thead>
+        <tbody id="courierRateBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="font-size:.78rem; color:var(--ink-faint); margin-bottom:40px;">Zone fees from govt.nz/authentications, checked 8 Dec 2026. DIA names only Australia, the United Kingdom, the USA, the higher-rate group and Russia, Iran and Belarus. It doesn't publish which countries count as Asia Pacific or Europe, so rows marked "Best match" are our own reading. Where a country could fall in two zones we use the dearer one, so we don't undercharge. Certificate-only jobs (no apostille) use the certificate-only handling fee instead, which the estimate applies automatically.</p>
+
+    <div class="section-head" style="margin-bottom:16px;">
+      <h2 style="font-size:1.4rem;">DHL-based courier charges by country</h2>
+      <p>What DIA has actually been charging: DHL Express's public document rate (up to 0.5 kg) plus DHL's fuel surcharge, not DIA's published flat fee. Example: Adelaide, Dec 2026, DIA charged $58.17 against a published $26. Client price adds our courier &amp; document return coordination fee.</p>
+    </div>
+    <div class="fuel-row">
+      <label for="dhlFuel">DHL fuel surcharge</label>
+      <input type="number" id="dhlFuel" min="0" max="100" step="0.01" value="16.43"> %
+      <span style="color:var(--ink-faint); font-size:.78rem;">DHL changes this weekly. 16.43% matches DIA's Australia charge on 8 Dec 2026.</span>
+    </div>
+    <input type="search" class="rate-search" id="dhlRateSearch" placeholder="Search a country, e.g. United Kingdom" aria-label="Search DHL-based courier charges by country">
+    <div class="country-table-wrap" style="margin-bottom:10px;">
+      <table class="country-table">
+        <thead><tr><th>Delivery country</th><th>DHL zone</th><th>DHL rate</th><th>Est. DIA charge</th><th>Client price</th></tr></thead>
+        <tbody id="dhlRateBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="font-size:.78rem; color:var(--ink-faint); margin-bottom:40px;">DHL rates and zones from the DHL Express New Zealand 2026 Service and Rate Guide (documents up to 0.5 kg, Express Worldwide). No GST applies to export courier, and rates exclude any destination duties. Add DHL's remote area surcharge (NZ$44 or $0.95/kg, plus fuel) when the address is on DHL's remote-locations list. For an exact figure, quote the address at mydhl.express.dhl.</p>
+
+    <div class="section-head" style="margin-bottom:16px;">
+      <h2 style="font-size:1.4rem;">Courier contacts</h2>
+    </div>
     <div class="demo-banner">Sample directory for this prototype — not live courier listings.</div>
 
     <div class="filter-bar" id="courierFilters"></div>
@@ -1032,7 +1081,7 @@
     {title:"Notarisation rules", body:"DIA only accepts certification from a New Zealand Notary Public — a Justice of the Peace or solicitor's certification will be rejected. The notary must include their name, signature, seal or stamp, and the date."},
     {title:"Documents that usually don't need notarising", body:"NZ government-issued originals — birth, marriage and death certificates, and police vetting results issued directly by the agency — generally go straight to DIA authentication without notarisation."},
     {title:"Standard vs urgent service", body:"Standard service is 15 working days. Urgent service is 5 working days for an extra fee ($120 published), but is only offered for apostilles and Category A — not Category B."},
-    {title:"DIA's own courier costs", body:"Separate from our own courier coordination fee: DIA charges $7 to courier documents back within NZ. Overseas: Australia $26, Asia Pacific $36, USA $50, United Kingdom $53, Europe $54, rest of world $62, Russia, Iran and Belarus $64 (via MFAT post), and $68 for Bulgaria, Bosnia-Herzegovina, Cyprus, Croatia, Greece, Libya, North Macedonia, Malta, Pakistan, Switzerland, Serbia and Ukraine. DIA does not send by standard post. Checked 23 Nov 2026."},
+    {title:"DIA's own courier costs", body:"Separate from our own courier coordination fee: DIA charges $7 to courier documents back within NZ. Overseas: Australia $26, Asia Pacific $36, USA $50, United Kingdom $53, Europe $54, rest of world $62, Russia, Iran and Belarus $64 (via MFAT post), and $68 for Bulgaria, Bosnia-Herzegovina, Cyprus, Croatia, Greece, Libya, North Macedonia, Malta, Pakistan, Switzerland, Serbia and Ukraine. DIA does not send by standard post. Checked 8 Dec 2026."},
     {title:"How our pricing is structured", body:"Our coordination fees (apostille or authentication coordination, notary coordination, courier coordination — all GST-inclusive) cover our own work. Government, Notary Public, translator and courier costs are separate, at cost, and not ours to set."},
     {title:"Sources & verification", body:"Coordination fee defaults are drawn from nzdocumentassist.co.nz/pricing/, last checked 12 Sep 2026. Government and Convention figures are drawn from dia.govt.nz, govt.nz and the HCCH apostille status table, checked 10 Sep 2026. Fees, categories and Convention membership change, so confirm current figures before quoting a client."}
   ];
@@ -1478,6 +1527,107 @@
       });
   }
   renderCouriers();
+
+  /* ---------------- courier charges by country ---------------- */
+  /* zone keys match the Courier legs tick boxes in the Estimate Builder */
+  var COURIER_ZONES = [
+    {key:'australia',     rate:'courierAU',     label:'Australia'},
+    {key:'asiapacific',   rate:'courierAP',     label:'Asia Pacific'},
+    {key:'usa',           rate:'courierUSA',    label:'USA'},
+    {key:'uk',            rate:'courierUK',     label:'United Kingdom'},
+    {key:'europe',        rate:'courierEU',     label:'Europe'},
+    {key:'international', rate:'courierIntl',   label:'Rest of world'},
+    {key:'mfat',          rate:'courierMFAT',   label:'Russia, Iran, Belarus (MFAT post)'},
+    {key:'europehigh',    rate:'courierEUHigh', label:'Croatia, Serbia, Greece &amp; 9 others'}
+  ];
+  /* "named" = DIA lists the country by name; everything else is our best match */
+  var NAMED = {australia:['Australia'], uk:['United Kingdom'], usa:['United States'],
+    europehigh:['Bulgaria','Bosnia and Herzegovina','Cyprus','Croatia','Greece','Libya','North Macedonia','Malta','Pakistan','Switzerland','Serbia','Ukraine'],
+    mfat:['Russia','Iran','Belarus']};
+  var ZONE_GUESS = {
+    asiapacific:['Bangladesh','Brunei','Cambodia','China (mainland)','Cook Islands','Fiji','Hong Kong SAR','India','Indonesia','Japan','Kiribati','Laos','Macao SAR','Malaysia','Marshall Islands','Mongolia','Myanmar','Nauru','Nepal','Niue','Palau','Papua New Guinea','Philippines','Samoa','Singapore','Solomon Islands','South Korea','Sri Lanka','Taiwan','Thailand','Timor-Leste','Tonga','Tuvalu','Vanuatu','Vietnam'],
+    europe:['Albania','Andorra','Austria','Belgium','Czechia','Denmark','Estonia','Finland','France','Germany','Hungary','Iceland','Ireland','Italy','Kosovo','Latvia','Liechtenstein','Lithuania','Luxembourg','Monaco','Montenegro','Netherlands','Norway','Poland','Portugal','Romania','San Marino','Slovakia','Slovenia','Spain','Sweden']
+  };
+  /* countries that could sit in two zones: we use the dearer one */
+  var BORDERLINE = ['Afghanistan','Armenia','Azerbaijan','Bahrain','Georgia','Iraq','Israel','Jordan','Kazakhstan','Kosovo','Kuwait','Kyrgyzstan','Lebanon','Moldova','Oman','Qatar','Saudi Arabia','Syria','Tajikistan','Türkiye','United Arab Emirates','Uzbekistan','Yemen'];
+
+  function courierZoneFor(name){
+    var k, basis = 'Best match';
+    for(k in NAMED){ if(NAMED[k].indexOf(name) > -1){ return {key:k, basis:'Named by DIA'}; } }
+    for(k in ZONE_GUESS){ if(ZONE_GUESS[k].indexOf(name) > -1){ return {key:k, basis: BORDERLINE.indexOf(name) > -1 ? 'Best match — check' : basis}; } }
+    return {key:'international', basis: BORDERLINE.indexOf(name) > -1 ? 'Best match — check' : basis};
+  }
+  function zoneInfo(key){ return COURIER_ZONES.find(function(z){ return z.key === key; }); }
+  function nzd(n){ return '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0); }
+
+  var zoneStrip = document.getElementById('zoneStrip');
+  var courierRateBody = document.getElementById('courierRateBody');
+  var courierRateSearch = document.getElementById('courierRateSearch');
+
+  function renderCourierRates(){
+    var handling = rate('courierCoord');
+    zoneStrip.innerHTML = '';
+    [{label:'Within NZ (metro)', price:rate('courierMetro')}].concat(COURIER_ZONES.map(function(z){ return {label:z.label, price:rate(z.rate)}; }))
+      .forEach(function(z){
+        var d = document.createElement('div'); d.className = 'zone-tile';
+        d.innerHTML = '<span class="z-name">' + z.label + '</span><span class="z-price">' + nzd(z.price) + '</span>';
+        zoneStrip.appendChild(d);
+      });
+    var q = (courierRateSearch.value || '').trim().toLowerCase();
+    courierRateBody.innerHTML = '';
+    COUNTRIES.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) > -1; }).forEach(function(c){
+      var zr = courierZoneFor(c.name), z = zoneInfo(zr.key), dia = rate(z.rate);
+      var badge = zr.basis === 'Named by DIA' ? 'good' : (zr.basis === 'Best match' ? 'neutral' : 'gold');
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + c.name + '</td><td>' + z.label + '</td><td class="num">' + nzd(dia) + '</td>' +
+        '<td class="num">' + nzd(dia + handling) + '</td><td><span class="badge ' + badge + '">' + zr.basis + '</span></td>' +
+        '<td><button type="button" class="use-zone" data-zone="' + z.key + '">Use in estimate</button></td>';
+      courierRateBody.appendChild(tr);
+    });
+    if(!courierRateBody.children.length){
+      courierRateBody.innerHTML = '<tr><td colspan="6">Not in our country list. Use Rest of world and confirm with DIA.</td></tr>';
+    }
+  }
+  courierRateBody.addEventListener('click', function(e){
+    var b = e.target.closest('.use-zone'); if(!b){ return; }
+    document.querySelectorAll('#courierLegs input').forEach(function(cb){
+      if(['metro','regional','embassy'].indexOf(cb.value) === -1){ cb.checked = (cb.value === b.dataset.zone); }
+    });
+    recalc();
+    showView('estimate');
+  });
+  courierRateSearch.addEventListener('input', renderCourierRates);
+  document.querySelectorAll('[id^="rate-"]').forEach(function(i){ i.addEventListener('input', renderCourierRates); });
+  tabs.forEach(function(t){ if(t.dataset.view === 'couriers'){ t.addEventListener('click', renderCourierRates); } });
+  renderCourierRates();
+
+  /* ---------------- DHL-based courier charges ---------------- */
+  var DHL_ZONE = {"Australia":1,"Brunei":2,"Cambodia":2,"China (mainland)":2,"Fiji":2,"Hong Kong SAR":2,"Indonesia":2,"Laos":2,"Macao SAR":2,"Malaysia":2,"Myanmar":2,"Philippines":2,"Singapore":2,"Thailand":2,"Vietnam":2,"Bangladesh":3,"Cook Islands":3,"India":3,"Japan":3,"Kiribati":3,"Nauru":3,"Nepal":3,"Niue":3,"Papua New Guinea":3,"Samoa":3,"Solomon Islands":3,"South Korea":3,"Sri Lanka":3,"Taiwan":3,"Tonga":3,"Tuvalu":3,"Vanuatu":3,"Canada":4,"Mexico":4,"United States":4,"Albania":5,"Andorra":5,"Austria":5,"Belgium":5,"Bosnia and Herzegovina":5,"Bulgaria":5,"Croatia":5,"Cyprus":5,"Czechia":5,"Denmark":5,"Estonia":5,"Finland":5,"France":5,"Germany":5,"Greece":5,"Hungary":5,"Ireland":5,"Italy":5,"Kosovo":5,"Latvia":5,"Liechtenstein":5,"Lithuania":5,"Luxembourg":5,"Malta":5,"Moldova":5,"Monaco":5,"Montenegro":5,"Netherlands":5,"North Macedonia":5,"Norway":5,"Poland":5,"Portugal":5,"Romania":5,"San Marino":5,"Serbia":5,"Slovakia":5,"Slovenia":5,"Spain":5,"Sweden":5,"Switzerland":5,"Türkiye":5,"United Kingdom":5}; /* not listed = zone 6 */
+  var DHL_DOC_RATE = {1:49.96, 2:82.15, 3:92.71, 4:97.73, 5:109.43, 6:149.92}; /* NZD, documents up to 0.5 kg, 2026 guide */
+  var dhlFuel = document.getElementById('dhlFuel');
+  var dhlRateSearch = document.getElementById('dhlRateSearch');
+  var dhlRateBody = document.getElementById('dhlRateBody');
+  function money2(n){ return '$' + (Math.round(n * 100) / 100).toFixed(2); }
+  function renderDhlRates(){
+    var fuel = (parseFloat(dhlFuel.value) || 0) / 100;
+    var handling = rate('courierCoord');
+    var q = (dhlRateSearch.value || '').trim().toLowerCase();
+    dhlRateBody.innerHTML = '';
+    COUNTRIES.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) > -1; }).forEach(function(c){
+      var z = DHL_ZONE[c.name] || 6, base = DHL_DOC_RATE[z], est = Math.round(base * (1 + fuel) * 100) / 100;
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + c.name + '</td><td>Zone ' + z + '</td><td class="num">' + money2(base) + '</td>' +
+        '<td class="num">' + money2(est) + '</td><td class="num">' + money2(est + handling) + '</td>';
+      dhlRateBody.appendChild(tr);
+    });
+    if(!dhlRateBody.children.length){
+      dhlRateBody.innerHTML = '<tr><td colspan="5">Not in our country list. Check the zone in DHL\'s rate guide.</td></tr>';
+    }
+  }
+  dhlFuel.addEventListener('input', renderDhlRates);
+  dhlRateSearch.addEventListener('input', renderDhlRates);
+  document.querySelectorAll('[id^="rate-"]').forEach(function(i){ i.addEventListener('input', renderDhlRates); });
+  renderDhlRates();
 
   /* ---------------- resources ---------------- */
   var resourceGrid = document.getElementById('resourceGrid');
