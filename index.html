@@ -1062,21 +1062,6 @@
     {id:"courierIntl", label:"Courier — rest of world", hint:"Flat · DIA courier fee · when the Rest of world box is ticked", value:62}
   ];
 
-  /* ---- DHL Express document rates (what DIA actually charges for overseas returns) ---- */
-  var DHL_ZONE = {"Australia":1,"Brunei":2,"Cambodia":2,"China (mainland)":2,"Fiji":2,"Hong Kong SAR":2,"Indonesia":2,"Laos":2,"Macao SAR":2,"Malaysia":2,"Myanmar":2,"Philippines":2,"Singapore":2,"Thailand":2,"Vietnam":2,"Bangladesh":3,"Cook Islands":3,"India":3,"Japan":3,"Kiribati":3,"Nauru":3,"Nepal":3,"Niue":3,"Papua New Guinea":3,"Samoa":3,"Solomon Islands":3,"South Korea":3,"Sri Lanka":3,"Taiwan":3,"Tonga":3,"Tuvalu":3,"Vanuatu":3,"Canada":4,"Mexico":4,"United States":4,"Albania":5,"Andorra":5,"Austria":5,"Belgium":5,"Bosnia and Herzegovina":5,"Bulgaria":5,"Croatia":5,"Cyprus":5,"Czechia":5,"Denmark":5,"Estonia":5,"Finland":5,"France":5,"Germany":5,"Greece":5,"Hungary":5,"Ireland":5,"Italy":5,"Kosovo":5,"Latvia":5,"Liechtenstein":5,"Lithuania":5,"Luxembourg":5,"Malta":5,"Moldova":5,"Monaco":5,"Montenegro":5,"Netherlands":5,"North Macedonia":5,"Norway":5,"Poland":5,"Portugal":5,"Romania":5,"San Marino":5,"Serbia":5,"Slovakia":5,"Slovenia":5,"Spain":5,"Sweden":5,"Switzerland":5,"Türkiye":5,"United Kingdom":5}; /* not listed = zone 6 */
-  var DHL_DOC_RATE = {1:49.96, 2:82.15, 3:92.71, 4:97.73, 5:109.43, 6:149.92}; /* NZD, documents up to 0.5 kg, 2026 guide */
-  /* overseas courier boxes -> the DHL zones each box covers; the last zone listed is the dearest, used when the
-     destination country is not in that box (client's delivery address differs from the destination) */
-  var BOX_DHL_ZONES = {australia:[1], asiapacific:[2,3], usa:[4], uk:[5], europe:[5], europehigh:[5,6], international:[2,3,4,5,6]};
-  function dhlCourierCost(leg, destName){
-    var zones = BOX_DHL_ZONES[leg]; if(!zones){ return 0; }
-    var destZone = DHL_ZONE[destName] || 6;
-    var z = zones.indexOf(destZone) > -1 ? destZone : zones[zones.length - 1];
-    var fuelEl = document.getElementById('dhlFuel');
-    var fuel = ((fuelEl && parseFloat(fuelEl.value)) || 0) / 100;
-    return Math.round(DHL_DOC_RATE[z] * (1 + fuel) * 100) / 100;
-  }
-
   var COURIERS = [
     {name:"Auckland CBD Same-Day Couriers", region:"metro", city:"Auckland", tags:["Same-day","DIA drop-off"]},
     {name:"Wellington Beehive Courier Co.", region:"embassy", city:"Wellington", tags:["Embassy runs","DIA counter"]},
@@ -1404,8 +1389,7 @@
           addLine(certOnlyLeg[1], 1, 'Tracked courier, arranged by us', i === 0 ? rate(certOnlyLeg[0]) : 0, rate(c[0]), 'courier');
           return;
         }
-        var legCost = Math.max(rate(c[0]), dhlCourierCost(leg, country.name));
-        addLine(c[1], 1, leg === 'mfat' ? 'Sent through MFAT post, arranged by us' : (BOX_DHL_ZONES[leg] ? 'Tracked DHL courier, arranged by us' : 'Tracked courier, arranged by us'), handling, legCost, 'courier');
+        addLine(c[1], 1, leg === 'mfat' ? 'Sent through MFAT post, arranged by us' : 'Tracked courier, arranged by us', handling, rate(c[0]), 'courier');
       });
 
       if(priorityAdmin){ addLine(L('priorityAdmin'), 1, 'Speeds up our admin only', rate('priorityAdmin'), 0); }
@@ -1618,7 +1602,8 @@
   renderCourierRates();
 
   /* ---------------- DHL-based courier charges ---------------- */
-  /* DHL_ZONE and DHL_DOC_RATE are defined near the rate cards, above recalc() */
+  var DHL_ZONE = {"Australia":1,"Brunei":2,"Cambodia":2,"China (mainland)":2,"Fiji":2,"Hong Kong SAR":2,"Indonesia":2,"Laos":2,"Macao SAR":2,"Malaysia":2,"Myanmar":2,"Philippines":2,"Singapore":2,"Thailand":2,"Vietnam":2,"Bangladesh":3,"Cook Islands":3,"India":3,"Japan":3,"Kiribati":3,"Nauru":3,"Nepal":3,"Niue":3,"Papua New Guinea":3,"Samoa":3,"Solomon Islands":3,"South Korea":3,"Sri Lanka":3,"Taiwan":3,"Tonga":3,"Tuvalu":3,"Vanuatu":3,"Canada":4,"Mexico":4,"United States":4,"Albania":5,"Andorra":5,"Austria":5,"Belgium":5,"Bosnia and Herzegovina":5,"Bulgaria":5,"Croatia":5,"Cyprus":5,"Czechia":5,"Denmark":5,"Estonia":5,"Finland":5,"France":5,"Germany":5,"Greece":5,"Hungary":5,"Ireland":5,"Italy":5,"Kosovo":5,"Latvia":5,"Liechtenstein":5,"Lithuania":5,"Luxembourg":5,"Malta":5,"Moldova":5,"Monaco":5,"Montenegro":5,"Netherlands":5,"North Macedonia":5,"Norway":5,"Poland":5,"Portugal":5,"Romania":5,"San Marino":5,"Serbia":5,"Slovakia":5,"Slovenia":5,"Spain":5,"Sweden":5,"Switzerland":5,"Türkiye":5,"United Kingdom":5}; /* not listed = zone 6 */
+  var DHL_DOC_RATE = {1:49.96, 2:82.15, 3:92.71, 4:97.73, 5:109.43, 6:149.92}; /* NZD, documents up to 0.5 kg, 2026 guide */
   var dhlFuel = document.getElementById('dhlFuel');
   var dhlRateSearch = document.getElementById('dhlRateSearch');
   var dhlRateBody = document.getElementById('dhlRateBody');
@@ -1639,7 +1624,7 @@
       dhlRateBody.innerHTML = '<tr><td colspan="5">Not in our country list. Check the zone in DHL\'s rate guide.</td></tr>';
     }
   }
-  dhlFuel.addEventListener('input', function(){ renderDhlRates(); recalc(); });
+  dhlFuel.addEventListener('input', renderDhlRates);
   dhlRateSearch.addEventListener('input', renderDhlRates);
   document.querySelectorAll('[id^="rate-"]').forEach(function(i){ i.addEventListener('input', renderDhlRates); });
   renderDhlRates();
