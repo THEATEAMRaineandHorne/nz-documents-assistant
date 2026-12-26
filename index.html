@@ -566,6 +566,25 @@
                 <label class="toggle"><input type="checkbox" value="europehigh"> Bulgaria, Bosnia-Herzegovina, Cyprus, Croatia, Greece, Libya, North Macedonia, Malta, Pakistan, Switzerland, Serbia, Ukraine</label>
                 <label class="toggle"><input type="checkbox" value="mfat"> Russia, Iran, Belarus (delivery via MFAT post)</label>
                 <label class="toggle"><input type="checkbox" value="international"> Rest of world</label>
+                <div id="dhlAcctLegRow" style="display:none; flex-direction:column; gap:6px;">
+                  <label class="toggle"><input type="checkbox" value="dhlaccount"> Sent by us on our DHL account (DHL Express, priced by DHL zone)</label>
+                  <div style="display:flex; gap:6px; margin-left:22px;">
+                    <select id="dhlAcctZone" aria-label="DHL zone of the delivery address">
+                      <option value="1">Zone 1 · Australia</option>
+                      <option value="2">Zone 2 · China, SE Asia</option>
+                      <option value="3">Zone 3 · India, Japan, Korea, Pacific</option>
+                      <option value="4">Zone 4 · USA, Canada, Mexico</option>
+                      <option value="5">Zone 5 · UK, Europe</option>
+                      <option value="6">Zone 6 · UAE, Middle East, rest of world</option>
+                    </select>
+                    <select id="dhlAcctWeight" aria-label="Envelope weight">
+                      <option value="0.5">Up to 0.5 kg</option>
+                      <option value="1">Up to 1 kg</option>
+                      <option value="1.5">Up to 1.5 kg</option>
+                      <option value="2">Up to 2 kg</option>
+                    </select>
+                  </div>
+                </div>
               </div>
               <span class="hint" style="margin:4px 0 0;">Tick the zone of the client's delivery address, which may differ from the destination country. Leave all unticked if the client handles delivery.</span>
             </div>
@@ -724,6 +743,26 @@
       </table>
     </div>
     <p class="hint" style="font-size:.78rem; color:var(--ink-faint); margin-bottom:40px;">DHL rates and zones from the DHL Express New Zealand 2026 Service and Rate Guide (documents up to 0.5 kg, Express Worldwide). No GST applies to export courier, and rates exclude any destination duties. Add DHL's remote area surcharge (NZ$44 or $0.95/kg, plus fuel) when the address is on DHL's remote-locations list. For an exact figure, quote the address at mydhl.express.dhl.</p>
+
+    <div class="section-head" style="margin-bottom:16px;">
+      <h2 style="font-size:1.4rem;">DHL account prices (our own account)</h2>
+      <p>What we'd pay DHL Express on NZ Document Assist's own account, for documents we send ourselves. All in: DHL's account rate plus fuel and demand surcharges, no GST. Client price adds our courier &amp; document return coordination fee. These don't change DIA's courier fees, because DIA bills its own sends.</p>
+    </div>
+    <div class="demo-banner" id="dhlAcctStatus">Switched off: these prices are not used in estimates yet. Turn them on once the DHL account is open.</div>
+    <div class="fuel-row">
+      <label for="dhlAcctFuel">DHL fuel surcharge</label>
+      <input type="number" id="dhlAcctFuel" min="0" max="100" step="0.01" value="41.75"> %
+      <span style="color:var(--ink-faint); font-size:.78rem;">DHL changes this weekly. 41.75% for 21 to 27 Dec 2026, 39.25% from 28 Dec.</span>
+    </div>
+    <div class="zone-strip" id="dhlAcctStrip"></div>
+    <input type="search" class="rate-search" id="dhlAcctSearch" placeholder="Search a country, e.g. United Arab Emirates" aria-label="Search DHL account prices by country">
+    <div class="country-table-wrap" style="margin-bottom:10px;">
+      <table class="country-table">
+        <thead><tr><th>Delivery country</th><th>DHL zone</th><th>Up to 0.5 kg</th><th>Up to 1 kg</th><th>Up to 2 kg</th><th>Client price (0.5 kg)</th></tr></thead>
+        <tbody id="dhlAcctBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" style="font-size:.78rem; color:var(--ink-faint); margin-bottom:40px;">Rates from DHL's offer to NZ Document Assist Limited dated 24 Dec 2026 (Express Worldwide, documents), valid to 31 Dec 2026. 2027 rates to come from DHL. Demand surcharge per kg (1 Oct 2026 to 5 Feb 2027): Australia $1.00, Asia $0.20, Americas $3.00, UK and Europe $2.50, Middle East $2.30, counted as at least 1 kg. Not included: GoGreen Plus (about $1.80/kg), remote area fees, signature or residential options, and destination duties.</p>
 
     <div class="section-head" style="margin-bottom:16px;">
       <h2 style="font-size:1.4rem;">Courier contacts</h2>
@@ -1062,6 +1101,28 @@
     {id:"courierIntl", label:"Courier — rest of world", hint:"Flat · DIA courier fee · when the Rest of world box is ticked", value:62}
   ];
 
+  /* ---- DHL Express account rates (NZ Document Assist's own account) ----
+     From DHL's offer dated 24 Dec 2026, documents, NZD before fuel, valid to 31 Dec 2026.
+     SWITCH: DHL_ACCOUNT_ON = false keeps these out of every estimate. Set it to true to show the
+     "Sent by us on our DHL account" courier option in the Estimate Builder. */
+  var DHL_ACCOUNT_ON = false;
+  var DHL_ACCT_DOC = {
+    1:{'0.5':32.33, '1':41.18, '1.5':51.99, '2':62.80},
+    2:{'0.5':53.15, '1':72.73, '1.5':95.61, '2':118.49},
+    3:{'0.5':59.99, '1':79.44, '1.5':106.87, '2':134.30},
+    4:{'0.5':63.23, '1':83.23, '1.5':111.04, '2':138.85},
+    5:{'0.5':70.81, '1':96.22, '1.5':127.43, '2':158.64},
+    6:{'0.5':97.00, '1':129.62, '1.5':168.78, '2':207.94}
+  };
+  var DHL_ACCT_DEMAND = {1:1.00, 2:0.20, 3:0.20, 4:3.00, 5:2.50, 6:2.30}; /* per kg, at least 1 kg, fuel added */
+  function dhlAcctCost(zone, weight){
+    var base = (DHL_ACCT_DOC[zone] || DHL_ACCT_DOC[6])[String(weight)] || 0;
+    var kg = Math.max(1, Math.ceil(parseFloat(weight) || 0));
+    var fuelEl = document.getElementById('dhlAcctFuel');
+    var fuel = ((fuelEl && parseFloat(fuelEl.value)) || 0) / 100;
+    return Math.round((base + DHL_ACCT_DEMAND[zone] * kg) * (1 + fuel) * 100) / 100;
+  }
+
   var COURIERS = [
     {name:"Auckland CBD Same-Day Couriers", region:"metro", city:"Auckland", tags:["Same-day","DIA drop-off"]},
     {name:"Wellington Beehive Courier Co.", region:"embassy", city:"Wellington", tags:["Embassy runs","DIA counter"]},
@@ -1296,7 +1357,8 @@
       ? 'No DIA-set turnaround — depends on the embassy.'
       : '';
 
-    var courierLegs = Array.prototype.map.call(document.querySelectorAll('#courierLegs input:checked'), function(c){ return c.value; });
+    var courierLegs = Array.prototype.map.call(document.querySelectorAll('#courierLegs input:checked'), function(c){ return c.value; })
+      .filter(function(v){ return DHL_ACCOUNT_ON || v !== 'dhlaccount'; });
     var servicePackage = document.getElementById('servicePackage').value;
     var priorityAdmin = document.getElementById('priorityAdminToggle').checked;
 
@@ -1380,10 +1442,16 @@
       var COURIER_LEGS = {metro:['courierMetro','Courier & document return — metro NZ'], regional:['courierRegional','Courier & document return — other NZ region'], embassy:['courierEmbassy','Courier — Wellington embassy drop-off'], australia:['courierAU','Tracked courier — Australia'], asiapacific:['courierAP','Tracked courier — Asia Pacific'], uk:['courierUK','Tracked courier — United Kingdom'], usa:['courierUSA','Tracked courier — United States'], europe:['courierEU','Tracked courier — Europe'], europehigh:['courierEUHigh','Tracked courier — overseas'], mfat:['courierMFAT','Overseas delivery via MFAT post'], international:['courierIntl','Tracked courier — overseas']};
       var CERT_ONLY_LEGS = {australia:['certOnlyAU','Overseas delivery and handling — Australia'], asiapacific:['certOnlyOther','Overseas delivery and handling — Asia Pacific'], uk:['certOnlyUK','Overseas delivery and handling — United Kingdom'], usa:['certOnlyOther','Overseas delivery and handling — United States'], europe:['certOnlyOther','Overseas delivery and handling — Europe'], europehigh:['certOnlyOther','Overseas delivery and handling'], mfat:['certOnlyOther','Overseas delivery and handling'], international:['certOnlyOther','Overseas delivery and handling']};
       courierLegs.forEach(function(leg, i){
-        var c = COURIER_LEGS[leg];
-        if(!c){ return; }
         /* our handling fee is charged once per case, folded into the first courier line */
         var handling = (itemised && i === 0) ? rate('courierCoord') : 0;
+        if(leg === 'dhlaccount'){
+          var dz = parseInt(document.getElementById('dhlAcctZone').value, 10) || 6;
+          var dw = document.getElementById('dhlAcctWeight').value;
+          addLine('Tracked DHL Express courier — overseas', 1, 'Sent by us on our DHL account', handling, dhlAcctCost(dz, dw), 'courier');
+          return;
+        }
+        var c = COURIER_LEGS[leg];
+        if(!c){ return; }
         var certOnlyLeg = allNoApostille ? CERT_ONLY_LEGS[leg] : null;
         if(certOnlyLeg){
           addLine(certOnlyLeg[1], 1, 'Tracked courier, arranged by us', i === 0 ? rate(certOnlyLeg[0]) : 0, rate(c[0]), 'courier');
@@ -1628,6 +1696,49 @@
   dhlRateSearch.addEventListener('input', renderDhlRates);
   document.querySelectorAll('[id^="rate-"]').forEach(function(i){ i.addEventListener('input', renderDhlRates); });
   renderDhlRates();
+
+  /* ---------------- DHL account prices (our own account) ---------------- */
+  var dhlAcctFuel = document.getElementById('dhlAcctFuel');
+  var dhlAcctSearch = document.getElementById('dhlAcctSearch');
+  var dhlAcctBody = document.getElementById('dhlAcctBody');
+  var dhlAcctStrip = document.getElementById('dhlAcctStrip');
+  var DHL_ACCT_ZONE_LABEL = {1:'Zone 1 · Australia', 2:'Zone 2 · China, SE Asia', 3:'Zone 3 · India, Japan, Korea, Pacific', 4:'Zone 4 · USA, Canada, Mexico', 5:'Zone 5 · UK, Europe', 6:'Zone 6 · UAE, Middle East, rest of world'};
+  function renderDhlAcct(){
+    var handling = rate('courierCoord');
+    dhlAcctStrip.innerHTML = '';
+    [1,2,3,4,5,6].forEach(function(z){
+      var d = document.createElement('div'); d.className = 'zone-tile';
+      d.innerHTML = '<span class="z-name">' + DHL_ACCT_ZONE_LABEL[z] + ', 0.5 kg</span><span class="z-price">' + money2(dhlAcctCost(z, 0.5)) + '</span>';
+      dhlAcctStrip.appendChild(d);
+    });
+    var q = (dhlAcctSearch.value || '').trim().toLowerCase();
+    dhlAcctBody.innerHTML = '';
+    COUNTRIES.filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) > -1; }).forEach(function(c){
+      var z = DHL_ZONE[c.name] || 6, half = dhlAcctCost(z, 0.5);
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + c.name + '</td><td>Zone ' + z + '</td><td class="num">' + money2(half) + '</td>' +
+        '<td class="num">' + money2(dhlAcctCost(z, 1)) + '</td><td class="num">' + money2(dhlAcctCost(z, 2)) + '</td>' +
+        '<td class="num">' + money2(half + handling) + '</td>';
+      dhlAcctBody.appendChild(tr);
+    });
+    if(!dhlAcctBody.children.length){
+      dhlAcctBody.innerHTML = '<tr><td colspan="6">Not in our country list. Check the zone in DHL\'s rate card.</td></tr>';
+    }
+  }
+  dhlAcctFuel.addEventListener('input', function(){ renderDhlAcct(); if(DHL_ACCOUNT_ON){ recalc(); } });
+  dhlAcctSearch.addEventListener('input', renderDhlAcct);
+  document.querySelectorAll('[id^="rate-"]').forEach(function(i){ i.addEventListener('input', renderDhlAcct); });
+  renderDhlAcct();
+  if(DHL_ACCOUNT_ON){
+    document.getElementById('dhlAcctLegRow').style.display = 'flex';
+    document.getElementById('dhlAcctStatus').textContent = 'Switched on: the Estimate Builder offers "Sent by us on our DHL account" as a courier option.';
+    var dhlZoneSel = document.getElementById('dhlAcctZone');
+    var syncDhlZone = function(){ dhlZoneSel.value = String(DHL_ZONE[destSelect.value] || 6); };
+    destSelect.addEventListener('change', function(){ syncDhlZone(); recalc(); });
+    dhlZoneSel.addEventListener('change', recalc);
+    document.getElementById('dhlAcctWeight').addEventListener('change', recalc);
+    syncDhlZone(); recalc();
+  }
 
   /* ---------------- resources ---------------- */
   var resourceGrid = document.getElementById('resourceGrid');
